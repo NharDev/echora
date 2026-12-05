@@ -158,7 +158,7 @@ function onEvent(e) {
       S.users.clear(); putUser(e.me); S.me = e.me;
       S.groups = new Map(); e.groups.forEach(putGroup);
       S.friends = new Map(e.friends.map(f => { putUser(f.user); return [f.user.id, f.kind]; }));
-      S.msgs.clear(); S.everReady = true;
+      S.favs = e.favs || []; S.msgs.clear(); S.everReady = true;
       $('#conn-state').textContent = '';
       $('#auth').hidden = true; $('#app').hidden = false; hideSplash();
       const last = localStorage.lastGroup;
@@ -212,6 +212,7 @@ function onEvent(e) {
       break;
     }
     case 'search': renderSearch(e); break;
+    case 'favs': S.favs = e.list; window.Gifs?.favsChanged(); break;
     case 'typing': {
       const map = S.typing.get(e.channel) || new Map(); S.typing.set(e.channel, map);
       clearTimeout(map.get(e.user)); map.set(e.user, setTimeout(() => { map.delete(e.user); renderTyping(); }, 6000));
@@ -671,36 +672,7 @@ function openPop(anchor, el, place = 'above') {
 function closePop() { $('#pop').hidden = true; S.popAnchor = null; }
 document.addEventListener('mousedown', e => { if (!$('#pop').hidden && !$('#pop').contains(e.target) && !S.popAnchor?.contains(e.target)) closePop(); });
 
-$('#gif-btn').onclick = e => {
-  if (S.popAnchor === e.currentTarget) return closePop();
-  const box = h('div', 'gif-pop'), q = h('input'); q.placeholder = 'Search GIFs'; const grid = h('div', 'gif-grid');
-  box.append(q, grid);
-  const key = S.config.giphy;
-  if (!key) {
-    q.placeholder = 'Paste a GIF link (https://…gif)';
-    grid.style.columns = 'auto'; grid.innerHTML = '<p class="gif-note">GIF search turns on once the server has a GIPHY API key. You can still paste any GIF link and press Enter.</p>';
-    q.onkeydown = ev => { if (ev.key === 'Enter' && /^https:\/\//.test(q.value.trim())) { send({ t: 'send', channel: S.cid, text: '', gif: q.value.trim(), reply: S.replyTo?.id || 0 }); setReply(null); closePop(); } };
-  } else {
-    box.append(h('div', 'giphy', 'Powered by GIPHY'));
-    let tm;
-    const load = async () => {
-      const term = q.value.trim();
-      const url = `https://api.giphy.com/v1/gifs/${term ? 'search' : 'trending'}?api_key=${key}&limit=30&rating=pg-13${term ? '&q=' + encodeURIComponent(term) : ''}`;
-      try {
-        const j = await (await fetch(url)).json(); grid.innerHTML = '';
-        for (const g of j.data) {
-          const img = h('img'); img.loading = 'lazy'; img.src = g.images.fixed_width.url;
-          img.style.aspectRatio = `${g.images.fixed_width.width}/${g.images.fixed_width.height}`;
-          img.onclick = () => { send({ t: 'send', channel: S.cid, text: '', gif: g.images.downsized_medium?.url || g.images.original.url, reply: S.replyTo?.id || 0 }); setReply(null); closePop(); };
-          grid.append(img);
-        }
-      } catch { grid.innerHTML = '<p class="gif-note">Couldn\'t load GIFs.</p>'; }
-    };
-    q.oninput = () => { clearTimeout(tm); tm = setTimeout(load, 300); };
-    load();
-  }
-  openPop(e.currentTarget, box); q.focus();
-};
+// GIF picker lives in gifs.js
 
 const EMOJI = '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😛 😜 🤪 😎 🤩 🥳 😏 😒 😔 😢 😭 😤 😡 🤯 😳 🥺 😱 🤔 🤫 🙄 😴 🤮 🤡 💀 👻 👽 🤖 💩 👍 👎 👏 🙌 🙏 💪 🤝 ✌️ 🤞 👌 👀 🧠 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 💯 🔥 ✨ ⭐ 🎉 🎊 🎁 🏆 ⚽ 🏀 🎮 🎧 🎵 🍕 🍔 🍟 🌯 🧆 ☕ 🧃 🌙 ☀️ 🌧️ 🚗 🚀 📢 ✅ ❌ ❓ ❗'.split(' ');
 function emojiGrid(onPick) {

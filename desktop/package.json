@@ -2,7 +2,7 @@
   "name": "echora-desktop",
   "private": true,
   "scripts": {
-    "icons": "tauri icon ../client/logo.svg",
+    "icons": "tauri icon ../client/logo.svg && node installer/make-images.js",
     "dev": "tauri dev",
     "build": "tauri build"
   },
@@ -10,3 +10,4 @@
     "@tauri-apps/cli": "^2"
   }
 }
+

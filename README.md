@@ -51,7 +51,7 @@ It was built for a specific community (friends in northern Israel who wanted fas
 - Markdown: `**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, code blocks, `> quotes`, `||spoilers||`
 - @mentions with highlight and notification
 - File uploads up to 10 MB (images, video, audio, documents) by button, drag-and-drop or paste
-- GIF search (GIPHY) or paste any GIF link
+- GIF picker: categories, trending, search with endless scrolling, and favorites saved to your account (or paste any GIF link)
 - Search messages in a group
 - Desktop notifications for DMs and mentions
 
@@ -73,7 +73,7 @@ It was built for a specific community (friends in northern Israel who wanted fas
 ## Download
 
 Grab `Echora-Setup.exe` from the [latest release](https://github.com/NharDev/echora/releases/latest).
-The installer is per-user (no admin rights needed).
+The installer is per-user (no admin rights needed), closes a running Echora by itself, and adds Start menu and desktop shortcuts. Uninstall from **Settings → Apps**; it removes everything it installed.
 
 > The installer is not code-signed yet, so Windows SmartScreen may say "Windows protected your PC".
 > Click **More info → Run anyway**. You can always build it yourself from this repo instead.

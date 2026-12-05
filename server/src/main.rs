@@ -85,6 +85,7 @@ async fn main() {
         CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, channel_id INTEGER, user_id INTEGER, text TEXT, gif TEXT, ts INTEGER);
         CREATE TABLE IF NOT EXISTS reactions(message_id INTEGER, user_id INTEGER, emoji TEXT, PRIMARY KEY(message_id,user_id,emoji));
         CREATE TABLE IF NOT EXISTS friends(a INTEGER, b INTEGER, status TEXT, PRIMARY KEY(a,b));
+        CREATE TABLE IF NOT EXISTS gif_favs(user_id INTEGER, url TEXT, preview TEXT, w INTEGER, h INTEGER, ts INTEGER, PRIMARY KEY(user_id,url));
         CREATE INDEX IF NOT EXISTS msg_ch ON messages(channel_id,id);",
     )
     .unwrap();
@@ -436,11 +437,16 @@ fn friends_list(g: &Inner, uid: i64) -> Value {
         json!({ "user": user_obj(g, other), "kind": kind })
     }).collect::<Vec<_>>())
 }
+fn favs(g: &Inner, uid: i64) -> Value {
+    let mut st = g.db.prepare_cached("SELECT url,preview,w,h FROM gif_favs WHERE user_id=? ORDER BY ts DESC").unwrap();
+    let v: Vec<Value> = st.query_map([uid], |r| Ok(json!({ "url": r.get::<_, String>(0)?, "preview": r.get::<_, String>(1)?, "w": r.get::<_, i64>(2)?, "h": r.get::<_, i64>(3)? }))).unwrap().flatten().collect();
+    json!(v)
+}
 fn send_friends(g: &Inner, uid: i64) {
     to_user(g, uid, &json!({ "t": "friends", "list": friends_list(g, uid) }));
 }
 fn ready(g: &Inner, uid: i64) -> Value {
-    json!({ "t": "ready", "me": me_obj(g, uid), "friends": friends_list(g, uid),
+    json!({ "t": "ready", "me": me_obj(g, uid), "friends": friends_list(g, uid), "favs": favs(g, uid),
             "groups": groups_of(g, uid).into_iter().map(|x| group_obj(g, x)).collect::<Vec<_>>() })
 }
 fn chan_info(g: &Inner, ch: i64, uid: i64) -> Option<(i64, String)> {
@@ -778,6 +784,22 @@ fn handle(g: &mut Inner, uid: i64, me: &Tx, v: &Value) {
                 g.db.execute("UPDATE users SET color=? WHERE id=?", params![n("color").clamp(0, 7), uid]).ok();
             }
             user_changed(g, uid);
+        }
+        "fav_gif" => {
+            let url = clip(&s("url"), 600);
+            let preview = clip(&s("preview"), 600);
+            if !url.starts_with("https://") || !(preview.is_empty() || preview.starts_with("https://")) {
+                return;
+            }
+            let removed = g.db.execute("DELETE FROM gif_favs WHERE user_id=? AND url=?", params![uid, url]).unwrap_or(0);
+            if removed == 0 {
+                let count: i64 = g.db.query_row("SELECT COUNT(*) FROM gif_favs WHERE user_id=?", [uid], |r| r.get(0)).unwrap_or(0);
+                if count >= 500 {
+                    return send(json!({ "t": "error", "error": "You can save up to 500 GIFs" }));
+                }
+                g.db.execute("INSERT INTO gif_favs VALUES(?,?,?,?,?,?)", params![uid, url, preview, n("w").clamp(0, 4000), n("h").clamp(0, 4000), now()]).ok();
+            }
+            to_user(g, uid, &json!({ "t": "favs", "list": favs(g, uid) }));
         }
         // ----- friends & DMs -----
         "friend_add" => {
