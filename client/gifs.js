@@ -159,15 +159,4 @@ window.Gifs = (() => {
   };
 })();
 
-// add a favourite straight from a GIF already in the chat (right-click it)
-document.addEventListener('contextmenu', e => {
-  const img = e.target.closest?.('.msg img.gif');
-  if (!img || !S.config.giphy && !img.src.startsWith('https://')) return;
-  e.preventDefault();
-  const saved = (S.favs || []).some(f => f.url === img.src);
-  const box = h('div', 'menu-pop');
-  const b = h('button', '', saved ? '★ Remove from Favorites' : '☆ Add to Favorites');
-  b.onclick = () => { send({ t: 'fav_gif', url: img.src, preview: img.src, w: img.naturalWidth, h: img.naturalHeight }); closePop(); toast(saved ? 'Removed from favorites' : 'Saved to favorites'); };
-  box.append(b);
-  openPop(img, box, 'right');
-});
+// Right-click a GIF in chat -> Add to Favorites lives in menus.js

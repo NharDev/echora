@@ -174,7 +174,7 @@ function onEvent(e) {
       break;
     case 'group': {
       const had = S.groups.has(e.group.id); putGroup(e.group);
-      if (e.select) selectGroup(e.group.id);
+      if (e.select) { selectGroup(e.group.id); if (isDM(e.group) && S.callAfterDm === dmOther(e.group).id) { S.callAfterDm = null; const vc = e.group.channels.find(c => c.kind === 'voice'); if (vc) joinVoice(vc.id); } }
       else { renderRail(); if (S.gid === e.group.id || (S.gid === 'home' && isDM(e.group))) { renderSide(); renderMembers(); renderHeader(); } }
       if (!had && isDM(e.group) && !e.select) renderSide();
       break;
@@ -212,6 +212,7 @@ function onEvent(e) {
       break;
     }
     case 'search': renderSearch(e); break;
+    case 'pins': showPins(e); break;
     case 'favs': S.favs = e.list; window.Gifs?.favsChanged(); break;
     case 'typing': {
       const map = S.typing.get(e.channel) || new Map(); S.typing.set(e.channel, map);
@@ -250,7 +251,7 @@ function renderRail() {
     if (isDM(g)) continue;
     const unread = g.channels.some(c => S.unread.has(c.id));
     const el = h('div', `rail-item${g.id === S.gid ? ' active' : ''}${unread ? ' unread' : ''}`, esc(initials(g.name)));
-    el.title = g.name; el.onclick = () => selectGroup(g.id);
+    el.title = g.name; el.dataset.gid = g.id; if (MUTED.has('g' + g.id)) el.classList.add('muted'); el.onclick = () => selectGroup(g.id);
     box.append(el);
   }
 }
@@ -294,6 +295,7 @@ function selectChannel(cid) {
 function renderHeader() {
   const g = S.groups.get(S.gid);
   $('#call-btn').hidden = !isDM(g);
+  $('#pins-btn').hidden = S.gid === 'home' || !S.cid;
   if (S.gid === 'home') { $('#chan-icon').innerHTML = I.friend; $('#chan-name').textContent = 'Friends'; return; }
   if (!$('#stage').hidden && S.voice) return;
   if (isDM(g)) {
@@ -319,8 +321,8 @@ function renderSide() {
     for (const c of g.channels.filter(c => c.kind === kind)) {
       const active = kind === 'text' ? c.id === S.cid && $('#stage').hidden : S.voice?.channel === c.id;
       const el = h('div', `chan${active ? ' active' : ''}${S.unread.has(c.id) ? ' unread' : ''}`, (kind === 'text' ? I.hash : I.speaker) + `<span>${esc(c.name)}</span>`);
+      el.dataset.cid = c.id; if (isMuted(c.id)) el.classList.add('muted');
       el.onclick = () => kind === 'text' ? selectChannel(c.id) : joinVoice(c.id);
-      if (owner) el.oncontextmenu = e => { e.preventDefault(); channelMenu(e, c); };
       box.append(el);
       if (kind === 'voice') box.append(voiceUsersEl(g, c.id));
     }
@@ -343,14 +345,14 @@ function renderDMList(box) {
   if (pending) fr.append(h('span', 'badge', pending));
   fr.onclick = () => selectGroup('home'); box.append(fr);
   box.append(h('div', 'cat', '<span>Direct Messages</span>'));
-  const dms = [...S.groups.values()].filter(isDM).sort((a, b) => b.id - a.id);
+  const dms = [...S.groups.values()].filter(g => isDM(g) && (!HIDDEN_DMS.has(g.id) || g.id === S.gid)).sort((a, b) => b.id - a.id);
   if (!dms.length) box.append(h('div', 'side-note', 'Message a friend and the chat shows up here.'));
   for (const g of dms) {
     const o = dmOther(g), ch = g.channels.find(c => c.kind === 'text');
     const inCall = Object.values(g.voice).some(v => v.length);
     const el = h('div', `chan dm${S.gid === g.id ? ' active' : ''}${S.unread.has(ch?.id) ? ' unread' : ''}`,
       avatar(o, '', true) + `<span>${esc(o.name)}</span>${inCall ? `<i class="incall">${I.speaker}</i>` : ''}`);
-    el.onclick = () => selectGroup(g.id);
+    el.dataset.gid = g.id; el.onclick = () => selectGroup(g.id);
     box.append(el);
   }
 }
@@ -464,7 +466,7 @@ function msgEl(m, first) {
     `<button class="react${r.users.includes(S.me.id) ? ' mine' : ''}" data-e="${esc(r.emoji)}" title="${esc(r.users.map(x => U(x).name).join(', '))}">${esc(r.emoji)}<b>${r.users.length}</b></button>`).join('') + '</div>';
   const replyHtml = m.reply ? `<div class="replyline">${m.reply.deleted ? '<i>Original message was deleted</i>' : `${avatar(U(m.reply.uid), 'xs')}<b>${esc(U(m.reply.uid).name)}</b><span>${esc(m.reply.text)}</span>`}</div>` : '';
   el.innerHTML = replyHtml + (first
-    ? `<div class="row">${avatar(u)}<div class="body"><div class="who"><b class="uname" style="color:${COLORS[(u.color || 0) % COLORS.length]}">${esc(u.name)}</b><time title="${new Date(m.ts).toLocaleString('en-US')}">${fmtDay(m.ts) === 'Today' ? 'Today at ' : fmtDay(m.ts) + ' '}${fmtTime(m.ts)}</time></div>${body}</div></div>`
+    ? `<div class="row">${avatar(u)}<div class="body"><div class="who"><b class="uname" style="color:${COLORS[(u.color || 0) % COLORS.length]}">${esc(u.name)}</b>${m.pinned ? '<span class="pinmark" title="Pinned">📌</span>' : ''}<time title="${new Date(m.ts).toLocaleString('en-US')}">${fmtDay(m.ts) === 'Today' ? 'Today at ' : fmtDay(m.ts) + ' '}${fmtTime(m.ts)}</time></div>${body}</div></div>`
     : `<div class="row"><div class="gutter">${fmtTime(m.ts)}</div><div class="body">${body}</div></div>`);
   const mine = m.uid === S.me.id, canDel = mine || g?.owner === S.me.id && !isDM(g);
   const tools = h('div', 'tools');
@@ -527,10 +529,11 @@ function onMessage(m) {
     if (prev && new Date(prev.ts).toDateString() !== new Date(m.ts).toDateString()) box.append(h('div', 'day', `<span>${fmtDay(m.ts)}</span>`));
     box.append(msgEl(m, !sameRun(prev, m)));
     if (near) { box.scrollTop = box.scrollHeight; box.lastChild.querySelectorAll('img.att,video.att').forEach(i => i.addEventListener('load', () => box.scrollTop = box.scrollHeight, { once: true })); }
-  } else if (m.uid !== S.me.id) {
+  } else if (m.uid !== S.me.id && !isMuted(m.channel, g)) {
     S.unread.add(m.channel); renderSide(); renderRail();
   }
-  if (m.uid !== S.me.id && S.me.status !== 'dnd') {
+  if (isDM(g) && HIDDEN_DMS.delete(g.id)) { saveHidden(); renderSide(); }
+  if (m.uid !== S.me.id && S.me.status !== 'dnd' && (!isMuted(m.channel, g) || mentionsMe(m))) {
     const important = mentionsMe(m) || isDM(g);
     const away = !document.hasFocus() || m.channel !== S.cid;
     if (away && (important || !P.mentionsOnly)) {
@@ -910,7 +913,7 @@ function updateMicGate() {
 }
 function applyVolumes() {
   document.querySelectorAll('audio.remote').forEach(a => {
-    a.muted = S.deaf;
+    a.muted = S.deaf || localStorage['lmute' + a.dataset.uid] === '1';
     a.volume = Math.min(1, (P.outVol / 100) * ((+localStorage['vol' + a.dataset.uid] || 100) / 100));
   });
 }

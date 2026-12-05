@@ -97,6 +97,7 @@ async fn main() {
         "ALTER TABLE messages ADD COLUMN reply INTEGER DEFAULT 0",
         "ALTER TABLE messages ADD COLUMN file TEXT DEFAULT ''",
         "ALTER TABLE messages ADD COLUMN edited INTEGER DEFAULT 0",
+        "ALTER TABLE messages ADD COLUMN pinned INTEGER DEFAULT 0",
     ] {
         let _ = db.execute(m, []);
     }
@@ -481,13 +482,13 @@ fn group_refresh(g: &Inner, gid: i64) {
 }
 fn msg_obj(g: &Inner, id: i64) -> Value {
     let mut m = g.db.query_row(
-        "SELECT m.id,m.channel_id,m.user_id,m.text,m.gif,m.ts,m.reply,m.file,m.edited FROM messages m WHERE m.id=?",
+        "SELECT m.id,m.channel_id,m.user_id,m.text,m.gif,m.ts,m.reply,m.file,m.edited,m.pinned FROM messages m WHERE m.id=?",
         [id],
         |r| {
             let file: String = r.get(7)?;
             Ok(json!({ "id": r.get::<_, i64>(0)?, "channel": r.get::<_, i64>(1)?, "uid": r.get::<_, i64>(2)?, "text": r.get::<_, String>(3)?,
                 "gif": r.get::<_, String>(4)?, "ts": r.get::<_, i64>(5)?, "reply_id": r.get::<_, i64>(6)?,
-                "file": serde_json::from_str::<Value>(&file).unwrap_or(Value::Null), "edited": r.get::<_, i64>(8)? == 1 }))
+                "file": serde_json::from_str::<Value>(&file).unwrap_or(Value::Null), "edited": r.get::<_, i64>(8)? == 1, "pinned": r.get::<_, i64>(9)? == 1 }))
         },
     )
     .unwrap_or(Value::Null);
@@ -738,6 +739,31 @@ fn handle(g: &mut Inner, uid: i64, me: &Tx, v: &Value) {
                 g.db.execute("INSERT INTO reactions VALUES(?,?,?)", params![id, uid, emoji]).ok();
             }
             to_group(g, chan_group(g, ch), 0, &json!({ "t": "message_update", "message": msg_obj(g, id) }));
+        }
+        "pin" => {
+            let id = n("id");
+            let Some((ch, _)) = msg_channel(g, id) else { return };
+            let gid = chan_group(g, ch);
+            let dm: i64 = g.db.query_row("SELECT dm FROM groups_ WHERE id=?", [gid], |r| r.get(0)).unwrap_or(0);
+            let allowed = is_owner(g, gid, uid) || (dm == 1 && members(g, gid).contains(&uid));
+            if !allowed {
+                return send(json!({ "t": "error", "error": "Only the group owner can pin messages" }));
+            }
+            let pinned: i64 = g.db.query_row("SELECT COUNT(*) FROM messages WHERE channel_id=? AND pinned=1", [ch], |r| r.get(0)).unwrap_or(0);
+            let now_pinned: i64 = g.db.query_row("SELECT pinned FROM messages WHERE id=?", [id], |r| r.get(0)).unwrap_or(0);
+            if now_pinned == 0 && pinned >= 50 {
+                return send(json!({ "t": "error", "error": "This channel already has 50 pins" }));
+            }
+            g.db.execute("UPDATE messages SET pinned=1-pinned WHERE id=?", [id]).ok();
+            to_group(g, gid, 0, &json!({ "t": "message_update", "message": msg_obj(g, id) }));
+        }
+        "pins" => {
+            let ch = n("channel");
+            if chan_info(g, ch, uid).is_none() {
+                return;
+            }
+            let ids: Vec<i64> = col(g, "SELECT id FROM messages WHERE channel_id=? AND pinned=1 ORDER BY id DESC LIMIT 50", [ch]);
+            send(json!({ "t": "pins", "channel": ch, "messages": ids.into_iter().map(|i| msg_obj(g, i)).collect::<Vec<_>>() }));
         }
         "history" => {
             let ch = n("channel");
