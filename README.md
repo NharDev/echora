@@ -11,8 +11,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Adamgsvs/echora/releases/latest"><b>⬇ Download for Windows</b></a> ·
-  <a href="https://adamgsvs.github.io/echora/">Website</a> ·
+  <a href="https://github.com/NharDev/echora/releases/latest"><b>⬇ Download for Windows</b></a> ·
+  <a href="https://nhardev.github.io/echora/">Website</a> ·
   <a href="#run-your-own-server">Run your own server</a> ·
   <a href="#how-it-works">How it works</a>
 </p>
@@ -72,7 +72,7 @@ It was built for a specific community (friends in northern Israel who wanted fas
 
 ## Download
 
-Grab `Echora-Setup.exe` from the [latest release](https://github.com/Adamgsvs/echora/releases/latest).
+Grab `Echora-Setup.exe` from the [latest release](https://github.com/NharDev/echora/releases/latest).
 The installer is per-user (no admin rights needed).
 
 > The installer is not code-signed yet, so Windows SmartScreen may say "Windows protected your PC".
@@ -86,7 +86,7 @@ You can also use Echora in any browser at `https://your-server/app/`.
 You need [Rust](https://rustup.rs) (stable).
 
 ```bash
-git clone https://github.com/Adamgsvs/echora
+git clone https://github.com/NharDev/echora
 cd echora/server
 cargo build --release
 ./target/release/echora-server

@@ -180,7 +180,7 @@ function renderUserSetting(id, c) {
     case 'about': {
       c.innerHTML = `<h1>About Echora</h1><div class="about"><img src="logo.svg" alt=""><div><h2>Echora ${esc(S.config.version || '')}</h2>
         <p>Fast, light voice and chat for groups. Free and open source under the MIT license.</p>
-        <p><a href="https://github.com/Adamgsvs/echora" target="_blank" rel="noopener">Source code on GitHub</a></p>
+        <p><a href="https://github.com/NharDev/echora" target="_blank" rel="noopener">Source code on GitHub</a></p>
         <p class="st-note">${IS_DESKTOP ? 'Desktop app' : 'Web app'} • Server: ${esc(SERVER)}</p></div></div>`;
       break;
     }

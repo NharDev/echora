@@ -28,7 +28,7 @@ milliseconds from anywhere in the country.
 ```bash
 curl --proto '=https' -sSf https://sh.rustup.rs | sh -s -- -y && source ~/.cargo/env
 sudo apt install -y build-essential git
-git clone https://github.com/Adamgsvs/echora && cd echora/server
+git clone https://github.com/NharDev/echora && cd echora/server
 cargo build --release
 ```
 
