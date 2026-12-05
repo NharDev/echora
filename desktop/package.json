@@ -1,0 +1,12 @@
+{
+  "name": "echora-desktop",
+  "private": true,
+  "scripts": {
+    "icons": "tauri icon ../client/logo.svg",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

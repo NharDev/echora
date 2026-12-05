@@ -1,0 +1,9 @@
+target/
+node_modules/
+*.db
+*.db-wal
+*.db-shm
+uploads/
+site/download/
+desktop/src-tauri/gen/
+.env

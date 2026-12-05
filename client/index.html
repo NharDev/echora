@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Echora</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="more.css">
+</head>
+<body>
+<div id="splash">
+  <div class="splash-logo"><img src="logo.svg" alt=""></div>
+  <div class="splash-tip"><b>DID YOU KNOW</b><span id="tip"></span></div>
+  <div id="splash-status">Starting up…</div>
+</div>
+
+<div id="auth" hidden>
+  <form id="auth-form" class="auth-card">
+    <img src="logo.svg" class="auth-logo" alt="">
+    <h1 id="auth-title">Welcome back!</h1>
+    <p id="auth-sub" class="sub">We're so excited to see you again!</p>
+    <label>USERNAME<input id="auth-name" autocomplete="username" required maxlength="24"></label>
+    <label>PASSWORD<input id="auth-pass" type="password" autocomplete="current-password" required minlength="8"></label>
+    <div id="auth-err" class="err"></div>
+    <button id="auth-go" class="btn primary wide">Log In</button>
+    <p class="small"><span id="auth-q">Need an account?</span> <a href="#" id="auth-switch">Register</a></p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <nav id="rail">
+    <div class="rail-item home" id="rail-home" title="Direct Messages"><img src="logo.svg" alt=""></div>
+    <div class="rail-sep"></div>
+    <div id="rail-groups"></div>
+    <div class="rail-item add" id="add-group" title="Create or join a group">+</div>
+  </nav>
+  <aside id="side">
+    <header id="group-head"><span id="group-name">Echora</span><button id="group-menu" class="icon-btn" title="Group settings"></button></header>
+    <div id="channels"></div>
+    <div id="voice-panel" hidden>
+      <div class="vp-top">
+        <div><div class="vp-status"><i class="bars"></i><span id="vp-state">Voice Connected</span></div><div id="vp-chan"></div></div>
+        <button id="vp-leave" class="icon-btn" title="Disconnect"></button>
+      </div>
+      <div class="vp-actions">
+        <button id="vp-cam" class="vp-btn" title="Turn on camera"></button>
+        <button id="vp-screen" class="vp-btn" title="Share your screen"></button>
+        <button id="vp-sound" class="vp-btn" title="Soundboard"></button>
+        <button id="vp-open" class="vp-btn" title="Open call"></button>
+      </div>
+    </div>
+    <div id="userbar">
+      <div id="me-box"><div id="me-av"></div>
+      <div class="ub-names"><div id="me-name"></div><div class="ub-status" id="me-status">Online</div></div></div>
+      <button id="btn-mute" class="icon-btn" title="Mute (Ctrl+Shift+M)"></button>
+      <button id="btn-deaf" class="icon-btn" title="Deafen (Ctrl+Shift+D)"></button>
+      <button id="btn-settings" class="icon-btn" title="User Settings"></button>
+    </div>
+  </aside>
+  <main id="main">
+    <header id="chan-head"><span id="chan-icon"></span><span id="chan-name"></span><span id="conn-state"></span><div class="grow"></div>
+      <button id="call-btn" class="icon-btn" title="Start a voice call" hidden></button>
+      <div id="search-box"><input id="search" placeholder="Search"></div>
+      <button id="toggle-members" class="icon-btn" title="Member list"></button></header>
+    <section id="friends" hidden>
+      <div class="f-tabs"><span class="f-title"></span><button data-tab="online" class="active">Online</button><button data-tab="all">All</button><button data-tab="pending">Pending</button><button data-tab="add" class="add">Add Friend</button></div>
+      <div id="f-body"></div>
+    </section>
+    <section id="chat">
+      <div id="messages"></div>
+      <div id="composer-wrap">
+        <div id="reply-bar" hidden><span id="reply-text"></span><button id="reply-x" class="icon-btn" title="Cancel reply">✕</button></div>
+        <form id="composer">
+          <button type="button" id="upload-btn" class="up-btn" title="Upload a file">+</button>
+          <input type="file" id="file-in" hidden multiple>
+          <textarea id="input" rows="1" placeholder="Message"></textarea>
+          <button type="button" id="gif-btn" class="gif-btn">GIF</button>
+          <button type="button" id="emoji-btn" class="icon-btn emoji" title="Emoji">😀</button>
+        </form>
+        <div id="typing"></div>
+      </div>
+      <div id="drop" hidden><div>Drop files to upload</div></div>
+    </section>
+    <section id="stage" hidden>
+      <div id="tiles"></div>
+      <div class="stage-bar">
+        <button id="st-mute" class="round" title="Mute"></button>
+        <button id="st-deaf" class="round" title="Deafen"></button>
+        <button id="st-cam" class="round" title="Camera"></button>
+        <button id="st-screen" class="round" title="Share screen"></button>
+        <button id="st-sound" class="round" title="Soundboard"></button>
+        <button id="st-leave" class="round red" title="Disconnect"></button>
+      </div>
+    </section>
+    <section id="empty" hidden>
+      <img src="logo.svg" alt="">
+      <h2>Welcome to Echora</h2>
+      <p>Create a group for your friends, or join one with an invite code.</p>
+      <button class="btn primary" id="empty-add">Create or Join a Group</button>
+    </section>
+  </main>
+  <aside id="members"></aside>
+</div>
+
+<div id="settings" hidden></div>
+<div id="modal" hidden></div>
+<div id="pop" hidden></div>
+<div id="toast"></div>
+<script src="sounds.js"></script>
+<script src="app.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>
